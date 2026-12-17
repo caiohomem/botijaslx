@@ -15,7 +15,7 @@ import type {
   RefillOrderRepository,
 } from '../domain/repositories';
 import { resolveCylinderReceivedAt } from '../domain/services/cylinderReceivedAt';
-import { PhoneNumber, type LabelToken } from '../domain/valueObjects';
+import { LabelToken, PhoneNumber } from '../domain/valueObjects';
 import { customers, cylinderHistory, cylinderRefs, cylinders, orders } from '../db/schema';
 import { customerFromRow } from './mappers';
 import type { DbSession } from './session';
@@ -183,7 +183,8 @@ export class DrizzleCylinderRepository implements CylinderRepository {
       return {
         cylinderId: lower(row.cylinderId),
         sequentialNumber: row.sequentialNumber,
-        labelToken: row.labelToken,
+        labelToken:
+          row.labelToken != null && row.labelToken.trim() !== '' ? LabelToken.create(row.labelToken).value : null,
         state: row.state as CylinderState,
         occurrenceNotes: row.occurrenceNotes,
         createdAt: parseInstant(row.createdAt),
