@@ -229,6 +229,18 @@ export function requireQuery(request: Request, name: string): string {
   return value;
 }
 
+/** `[FromQuery] int` with a C# default. A non-integer is a validation error; a missing value uses the default. */
+export function queryInt(request: Request, name: string, fallback: number): number {
+  const raw = queryString(request, name);
+  if (raw == null || raw.trim() === '') {
+    return fallback;
+  }
+  if (!/^-?\d+$/.test(raw.trim()) || !Number.isSafeInteger(Number(raw)) || Math.abs(Number(raw)) > 2_147_483_647) {
+    throw new ValidationFailure({ [name]: [`The value '${raw}' is not valid.`] });
+  }
+  return Number(raw);
+}
+
 /** `[FromQuery] string?`: the first value, or null. */
 export function queryString(request: Request, name: string): string | null {
   const params = new URL(request.url).searchParams;

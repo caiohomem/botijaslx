@@ -20,7 +20,7 @@ function normalizeGuid(value: string): string | null {
 }
 
 export function extractUndoneIds(
-  entries: Iterable<Pick<CylinderHistoryEntry, 'eventType' | 'details'>>,
+  entries: Iterable<{ eventType: string; details: string | null }>,
 ): Set<string> {
   const undoneIds = new Set<string>();
 
