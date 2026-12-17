@@ -44,7 +44,10 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
   const [ready, setReady] = useState(false);
 
   const applyInstalledState = useCallback(async () => {
-    const isInstalled = await detectPwaInstalled();
+    const { installed: isInstalled, uninstalled } = await detectPwaInstalled();
+    if (uninstalled) {
+      sessionStorage.removeItem(DISMISS_KEY);
+    }
     setInstalled(isInstalled);
     if (isInstalled) {
       setDismissed(true);
@@ -59,7 +62,9 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
-      clearPwaInstalledMark();
+      if (clearPwaInstalledMark()) {
+        sessionStorage.removeItem(DISMISS_KEY);
+      }
       setInstalled(false);
       setDismissed(sessionStorage.getItem(DISMISS_KEY) === '1');
       setDeferredPrompt(e as BeforeInstallPromptEvent);

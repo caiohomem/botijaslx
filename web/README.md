@@ -22,7 +22,7 @@ Em produção (HTTPS), o app cumpre os requisitos para instalação na grelha de
 
 Para regenerar ícones: `npm run generate-pwa-icons`.
 
-Opcional em produção (melhora deteção de app já instalado no separador Chrome): defina `NEXT_PUBLIC_SITE_URL` com o URL público (ex. `https://app.exemplo.pt`).
+O manifest é servido por `app/manifest.webmanifest/route.ts` e indica o próprio URL absoluto em `related_applications`, para o Chrome Android saber se a app está instalada (e voltar a mostrar o banner depois de desinstalar). O URL vem do pedido; `NEXT_PUBLIC_SITE_URL` só é preciso se o proxy não enviar `Host`/`X-Forwarded-Host` correctos.
 
 ## Desenvolvimento
 
