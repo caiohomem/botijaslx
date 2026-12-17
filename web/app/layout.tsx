@@ -7,6 +7,7 @@ import { Header } from '@/components/Header';
 import { ApiStartupGate } from '@/components/ApiStartupGate';
 import { AuthProvider } from '@/components/AuthProvider';
 import { AuthGate } from '@/components/AuthGate';
+import { SerwistProvider } from '@/components/SerwistProvider';
 import { defaultLocale } from '@/i18n';
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
@@ -54,6 +55,14 @@ export default function RootLayout({
   if (!messages) {
     return (
       <html lang={defaultLocale} suppressHydrationWarning>
+        <head>
+          <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+          <meta name="theme-color" content="#1e3a5f" />
+          <meta name="mobile-web-app-capable" content="yes" />
+          <meta name="apple-mobile-web-app-capable" content="yes" />
+          <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+          <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+        </head>
         <body>
           <div className="flex items-center justify-center min-h-screen">
             <p>Carregando...</p>
@@ -65,6 +74,14 @@ export default function RootLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#1e3a5f" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+      </head>
       <body>
         <script
           dangerouslySetInnerHTML={{
@@ -83,19 +100,21 @@ export default function RootLayout({
             `,
           }}
         />
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <LocaleProvider>
-            <ThemeProvider>
-              <AuthProvider>
-                <ApiStartupGate>
-                  <AuthGate>
-                    <AppShell>{children}</AppShell>
-                  </AuthGate>
-                </ApiStartupGate>
-              </AuthProvider>
-            </ThemeProvider>
-          </LocaleProvider>
-        </NextIntlClientProvider>
+        <SerwistProvider swUrl="/sw.js">
+          <NextIntlClientProvider locale={locale} messages={messages}>
+            <LocaleProvider>
+              <ThemeProvider>
+                <AuthProvider>
+                  <ApiStartupGate>
+                    <AuthGate>
+                      <AppShell>{children}</AppShell>
+                    </AuthGate>
+                  </ApiStartupGate>
+                </AuthProvider>
+              </ThemeProvider>
+            </LocaleProvider>
+          </NextIntlClientProvider>
+        </SerwistProvider>
       </body>
     </html>
   );
