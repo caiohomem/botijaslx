@@ -1,5 +1,9 @@
 const INSTALLED_KEY = 'pwa-app-installed';
 
+// Android needs a moment to finish installing the app, and during that window
+// getInstalledRelatedApps() can still return an empty list.
+const INSTALL_GRACE_MS = 5 * 60 * 1000;
+
 const STANDALONE_DISPLAY_MODES = ['standalone', 'fullscreen', 'minimal-ui'] as const;
 
 export function isStandaloneDisplayMode(): boolean {
@@ -16,57 +20,84 @@ export function isStandaloneDisplayMode(): boolean {
   );
 }
 
+function readInstalledMark(): number | null {
+  try {
+    const raw = localStorage.getItem(INSTALLED_KEY);
+    if (!raw) {
+      return null;
+    }
+    const at = Number(raw);
+    return Number.isFinite(at) && at > 1 ? at : 0;
+  } catch {
+    return null;
+  }
+}
+
 export function markPwaInstalled(): void {
   try {
-    localStorage.setItem(INSTALLED_KEY, '1');
+    localStorage.setItem(INSTALLED_KEY, String(Date.now()));
   } catch {
     // ignore
   }
 }
 
-export function clearPwaInstalledMark(): void {
+export function clearPwaInstalledMark(): boolean {
+  const hadMark = readInstalledMark() !== null;
   try {
     localStorage.removeItem(INSTALLED_KEY);
   } catch {
     // ignore
   }
+  return hadMark;
 }
 
-async function hasInstalledRelatedApps(): Promise<boolean> {
+async function getInstalledRelatedApps(): Promise<unknown[] | null> {
   if (
     typeof navigator === 'undefined' ||
     !('getInstalledRelatedApps' in navigator)
   ) {
-    return false;
+    return null;
   }
   try {
-    const apps = await (
+    return await (
       navigator as Navigator & {
-        getInstalledRelatedApps: () => Promise<{ platform: string }[]>;
+        getInstalledRelatedApps: () => Promise<unknown[]>;
       }
     ).getInstalledRelatedApps();
-    return apps.length > 0;
   } catch {
-    return false;
+    return null;
   }
 }
 
-/** True when the PWA is already installed (launcher or same device). */
-export async function detectPwaInstalled(): Promise<boolean> {
+export type PwaInstallDetection = {
+  installed: boolean;
+  /** The app was marked installed earlier and is now gone. */
+  uninstalled: boolean;
+};
+
+export async function detectPwaInstalled(): Promise<PwaInstallDetection> {
   if (isStandaloneDisplayMode()) {
     markPwaInstalled();
-    return true;
+    return { installed: true, uninstalled: false };
   }
 
-  const related = await hasInstalledRelatedApps();
-  if (related) {
-    markPwaInstalled();
-    return true;
+  const markedAt = readInstalledMark();
+  const relatedApps = await getInstalledRelatedApps();
+
+  if (relatedApps === null) {
+    return { installed: markedAt !== null, uninstalled: false };
   }
 
-  try {
-    return localStorage.getItem(INSTALLED_KEY) === '1';
-  } catch {
-    return false;
+  if (relatedApps.length > 0) {
+    if (markedAt === null) {
+      markPwaInstalled();
+    }
+    return { installed: true, uninstalled: false };
   }
+
+  if (markedAt !== null && Date.now() - markedAt < INSTALL_GRACE_MS) {
+    return { installed: true, uninstalled: false };
+  }
+
+  return { installed: false, uninstalled: clearPwaInstalledMark() };
 }
