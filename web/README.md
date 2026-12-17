@@ -7,7 +7,20 @@ Frontend Next.js com suporte a internacionalização (PT-PT e EN) e tema claro/e
 - 🌍 Internacionalização: Português (PT-PT) e Inglês
 - 🌓 Tema claro e escuro com persistência
 - 📱 Interface responsiva
+- 📲 **PWA instalável** no Android (e outros browsers compatíveis)
 - ⚡ Next.js App Router
+
+## PWA (Android)
+
+Em produção (HTTPS), o app cumpre os requisitos para instalação na grelha de apps:
+
+- Manifest em `/manifest.webmanifest`
+- Service worker em `/sw.js` (gerado no `npm run build`)
+- Ícones em `public/icons/`
+
+**Instalar no telemóvel:** abra o site no Chrome, use o menu (⋮) → *Instalar aplicação* ou *Adicionar ao ecrã inicial*.
+
+Para regenerar ícones: `npm run generate-pwa-icons`.
 
 ## Desenvolvimento
 

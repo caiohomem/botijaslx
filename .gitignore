@@ -10,6 +10,8 @@ node_modules/
 /.next/
 /out/
 /build
+web/public/sw.js
+web/public/sw.js.map
 
 # Production
 /build
