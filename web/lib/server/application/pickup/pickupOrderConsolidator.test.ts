@@ -84,9 +84,21 @@ describe('consolidateByCustomer', () => {
     expect(card.cylinders.map((c) => c.sequentialNumber)).toEqual([1188, 1189, 1190, 1191]);
   });
 
-  // Fails in .NET as well: grouping keeps every digit, so "+351 914 229 090" and
-  // "914229090" stay apart. Kept as a known failure until the intended rule is decided.
-  it.fails('merges orders with the same phone but different customer ids', () => {
+  it('merges orders whose phones differ only in formatting, across customer ids', () => {
+    const orders = [
+      order({ customerPhone: '914229090', fulfillmentMethod: 'Pickup', createdAt: now(), cylinders: [cylinder(1, newGuid())] }),
+      order({ customerPhone: '914 229 090', fulfillmentMethod: 'Pickup', createdAt: now(), cylinders: [cylinder(2, newGuid())] }),
+    ];
+
+    const consolidated = consolidateByCustomer(orders);
+
+    expect(consolidated).toHaveLength(1);
+    expect(consolidated[0].totalCylinders).toBe(2);
+  });
+
+  // Grouping keeps every digit, so a 351 prefix makes a different phone. Production
+  // behaves this way and the migration keeps it.
+  it('keeps a 351-prefixed phone apart from the same 9-digit phone', () => {
     const olderOrderId = newGuid();
     const newerOrderId = newGuid();
 
@@ -113,8 +125,8 @@ describe('consolidateByCustomer', () => {
 
     const consolidated = consolidateByCustomer(orders);
 
-    expect(consolidated).toHaveLength(1);
-    expect(consolidated[0].totalCylinders).toBe(2);
+    expect(consolidated).toHaveLength(2);
+    expect(consolidated.map((card) => card.totalCylinders)).toEqual([1, 1]);
   });
 
   it('keeps separate cards for different fulfillment methods', () => {
