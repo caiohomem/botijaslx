@@ -1,6 +1,16 @@
 import type { MetadataRoute } from 'next';
 
+function manifestUrl(): string | undefined {
+  const base = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
+  if (!base) {
+    return undefined;
+  }
+  return `${base}/manifest.webmanifest`;
+}
+
 export default function manifest(): MetadataRoute.Manifest {
+  const relatedManifestUrl = manifestUrl();
+
   return {
     name: 'Botijas CO₂',
     short_name: 'Botijas',
@@ -12,6 +22,17 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#ffffff',
     theme_color: '#1e3a5f',
     lang: 'pt-PT',
+    prefer_related_applications: false,
+    ...(relatedManifestUrl
+      ? {
+          related_applications: [
+            {
+              platform: 'webapp',
+              url: relatedManifestUrl,
+            },
+          ],
+        }
+      : {}),
     icons: [
       {
         src: '/icons/icon-192.png',
