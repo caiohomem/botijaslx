@@ -8,6 +8,8 @@ import { ApiStartupGate } from '@/components/ApiStartupGate';
 import { AuthProvider } from '@/components/AuthProvider';
 import { AuthGate } from '@/components/AuthGate';
 import { SerwistProvider } from '@/components/SerwistProvider';
+import { PwaInstallBanner } from '@/components/PwaInstallBanner';
+import { PwaInstallProvider } from '@/components/PwaInstallProvider';
 import { defaultLocale } from '@/i18n';
 import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
@@ -104,13 +106,16 @@ export default function RootLayout({
           <NextIntlClientProvider locale={locale} messages={messages}>
             <LocaleProvider>
               <ThemeProvider>
-                <AuthProvider>
+              <AuthProvider>
+                <PwaInstallProvider>
                   <ApiStartupGate>
                     <AuthGate>
                       <AppShell>{children}</AppShell>
+                      <PwaInstallBanner />
                     </AuthGate>
                   </ApiStartupGate>
-                </AuthProvider>
+                </PwaInstallProvider>
+              </AuthProvider>
               </ThemeProvider>
             </LocaleProvider>
           </NextIntlClientProvider>

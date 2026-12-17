@@ -41,6 +41,13 @@
     "logout": "Logout",
     "invalidCredentials": "Invalid username or password"
   },
+  "pwa": {
+    "installTitle": "Install app",
+    "installDescription": "Add to your home screen to open fullscreen like a native app.",
+    "installButton": "Install",
+    "manualHint": "To install again: Chrome menu (⋮) → «Install app» or «Add to Home screen».",
+    "dismiss": "Not now"
+  },
   "navigation": {
     "delivery": "In",
     "filling": "Filling",
