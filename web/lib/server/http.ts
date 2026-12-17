@@ -1,4 +1,5 @@
 import { ZodError } from 'zod';
+import { ValidationFailure } from './api/binding';
 import { getServerApiKey, isInternalApiEnabled } from './config';
 
 export class HttpError extends Error {
@@ -12,6 +13,16 @@ export class HttpError extends Error {
 
 export function json(body: unknown, status = 200): Response {
   return Response.json(body, { status });
+}
+
+/** `CreatedAtAction`: 201 with a Location header. */
+export function created(body: unknown, location: string): Response {
+  return Response.json(body, { status: 201, headers: { Location: location } });
+}
+
+/** `NoContent`. */
+export function noContent(): Response {
+  return new Response(null, { status: 204 });
 }
 
 type Handler<TContext> = (request: Request, context: TContext) => Promise<Response> | Response;
@@ -49,6 +60,9 @@ export function apiRoute<TContext = unknown>(
     } catch (error) {
       if (error instanceof HttpError) {
         return json({ error: error.message }, error.status);
+      }
+      if (error instanceof ValidationFailure) {
+        return error.toResponse();
       }
       if (error instanceof ZodError) {
         return json({ error: error.issues.map((issue) => issue.message).join('; ') }, 400);

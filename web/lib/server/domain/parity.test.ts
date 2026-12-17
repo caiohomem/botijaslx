@@ -3,7 +3,7 @@ import { AppSettings } from './appSettings';
 import { Cylinder } from './cylinder';
 import { roundHalfEven } from './decimal';
 import { compareGuids } from './ids';
-import { now, parseInstant, toDate } from './instant';
+import { jsonDate, now, parseInstant, toDate } from './instant';
 import { LabelToken, PhoneNumber } from './valueObjects';
 
 describe('Instant', () => {
@@ -12,6 +12,13 @@ describe('Instant', () => {
     expect(parseInstant('2026-08-04 10:00:00.123456+00')).toBe('2026-08-04T10:00:00.123456Z');
     expect(parseInstant('2026-08-04T11:00:00.1234567+01:00')).toBe('2026-08-04T10:00:00.123456Z');
     expect(toDate(parseInstant('2026-08-04T10:00:00.123999Z')).toISOString()).toBe('2026-08-04T10:00:00.123Z');
+  });
+
+  it('formats dates the way System.Text.Json writes a DateTime', () => {
+    expect(jsonDate(parseInstant('2026-01-01T00:00:00Z'))).toBe('2026-01-01T00:00:00Z');
+    expect(jsonDate(parseInstant('2026-01-01T00:00:00.100000Z'))).toBe('2026-01-01T00:00:00.1Z');
+    expect(jsonDate(parseInstant('2026-01-01T00:00:00.123450Z'))).toBe('2026-01-01T00:00:00.12345Z');
+    expect(jsonDate(parseInstant('2026-01-01T00:00:00.123456Z'))).toBe('2026-01-01T00:00:00.123456Z');
   });
 
   it('never issues the same instant twice', () => {
