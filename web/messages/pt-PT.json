@@ -41,6 +41,13 @@
     "logout": "Sair",
     "invalidCredentials": "Utilizador ou palavra-passe incorretos"
   },
+  "pwa": {
+    "installTitle": "Instalar aplicação",
+    "installDescription": "Adicione ao ecrã inicial para abrir em ecrã completo, como uma app.",
+    "installButton": "Instalar",
+    "manualHint": "Para voltar a instalar: menu do Chrome (⋮) → «Instalar aplicação» ou «Adicionar ao ecrã inicial».",
+    "dismiss": "Agora não"
+  },
   "navigation": {
     "delivery": "In",
     "filling": "Enchimento",

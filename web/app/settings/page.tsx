@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { AppSettings } from '@/lib/api';
 import { DEFAULT_APP_SETTINGS, saveAppSettings, loadAppSettings } from '@/lib/settings';
+import { PwaInstallPanel } from '@/components/PwaInstallPanel';
 
 export default function SettingsPage() {
   const t = useTranslations();
@@ -27,6 +28,8 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
+
+      <PwaInstallPanel />
 
       {loading && (
         <div className="p-3 border rounded-lg text-sm text-muted-foreground">
