@@ -8,10 +8,13 @@ import {
   useMemo,
   useState,
 } from 'react';
+import type { BeforeInstallPromptEvent } from '@/hooks/usePwaInstall';
 import {
-  type BeforeInstallPromptEvent,
+  clearPwaInstalledMark,
+  detectPwaInstalled,
   isStandaloneDisplayMode,
-} from '@/hooks/usePwaInstall';
+  markPwaInstalled,
+} from '@/lib/pwa-installed';
 
 const DISMISS_KEY = 'pwa-install-banner-dismissed';
 
@@ -40,34 +43,72 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
   const [dismissed, setDismissed] = useState(true);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    const standalone = isStandaloneDisplayMode();
-    setInstalled(standalone);
-    setDismissed(sessionStorage.getItem(DISMISS_KEY) === '1');
-    setReady(true);
-
-    if (standalone) {
-      return;
+  const applyInstalledState = useCallback(async () => {
+    const isInstalled = await detectPwaInstalled();
+    setInstalled(isInstalled);
+    if (isInstalled) {
+      setDismissed(true);
+    } else {
+      setDismissed(sessionStorage.getItem(DISMISS_KEY) === '1');
     }
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    void applyInstalledState();
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();
+      clearPwaInstalledMark();
+      setInstalled(false);
+      setDismissed(sessionStorage.getItem(DISMISS_KEY) === '1');
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
     const onAppInstalled = () => {
       setDeferredPrompt(null);
+      markPwaInstalled();
       setInstalled(true);
+      setDismissed(true);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void applyInstalledState();
+      }
+    };
+
+    const onPageShow = () => {
+      void applyInstalledState();
     };
 
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onAppInstalled);
+    window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const mediaQueries = ['standalone', 'fullscreen', 'minimal-ui'].map((mode) =>
+      window.matchMedia(`(display-mode: ${mode})`),
+    );
+    const onDisplayModeChange = () => {
+      if (isStandaloneDisplayMode()) {
+        markPwaInstalled();
+        setInstalled(true);
+        setDismissed(true);
+      }
+    };
+    mediaQueries.forEach((mq) => mq.addEventListener('change', onDisplayModeChange));
 
     return () => {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onAppInstalled);
+      window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', onVisibility);
+      mediaQueries.forEach((mq) =>
+        mq.removeEventListener('change', onDisplayModeChange),
+      );
     };
-  }, []);
+  }, [applyInstalledState]);
 
   const install = useCallback(async () => {
     if (!deferredPrompt) {
@@ -77,7 +118,9 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
     const { outcome } = await deferredPrompt.userChoice;
     setDeferredPrompt(null);
     if (outcome === 'accepted') {
+      markPwaInstalled();
       setInstalled(true);
+      setDismissed(true);
       return true;
     }
     return false;

@@ -22,6 +22,8 @@ Em produção (HTTPS), o app cumpre os requisitos para instalação na grelha de
 
 Para regenerar ícones: `npm run generate-pwa-icons`.
 
+Opcional em produção (melhora deteção de app já instalado no separador Chrome): defina `NEXT_PUBLIC_SITE_URL` com o URL público (ex. `https://app.exemplo.pt`).
+
 ## Desenvolvimento
 
 ```bash
