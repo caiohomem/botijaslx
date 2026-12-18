@@ -378,7 +378,6 @@
     "confirmDeleteCylinder": "Tem a certeza que quer eliminar a botija #{number}? Esta ação não pode ser desfeita.",
     "cylinderDeleted": "Botija eliminada com sucesso",
     "customerUpdated": "Cliente atualizado com sucesso",
-    "manage": "Gerir cliente",
     "deleteCustomer": "Eliminar Cliente",
     "confirmDeleteCustomer": "Tem a certeza que quer eliminar o cliente {name}? Esta ação não pode ser desfeita.",
     "customerDeleted": "Cliente eliminado com sucesso"

@@ -376,7 +376,6 @@
     "confirmDeleteCylinder": "Are you sure you want to delete cylinder #{number}? This action cannot be undone.",
     "cylinderDeleted": "Cylinder deleted successfully",
     "customerUpdated": "Customer updated successfully",
-    "manage": "Manage customer",
     "deleteCustomer": "Delete Customer",
     "confirmDeleteCustomer": "Are you sure you want to delete customer {name}? This action cannot be undone.",
     "customerDeleted": "Customer deleted successfully"
