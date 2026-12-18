@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { HistoryBrowser } from '@/components/HistoryBrowser';
+import { CreateCustomerForm } from '@/components/CreateCustomerForm';
 import { customersApi, cylindersApi, CustomerCylinder } from '@/lib/api';
 import { clampPhoneDigits, detectPhoneMode, getPhoneMaxDigits, PhoneMode } from '@/lib/phone';
 
@@ -16,6 +17,7 @@ interface SelectedCustomer {
 export default function ClientesPage() {
   const t = useTranslations();
   const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [cylinders, setCylinders] = useState<CustomerCylinder[]>([]);
   const [loading, setLoading] = useState(false);
@@ -44,6 +46,7 @@ export default function ClientesPage() {
   };
 
   const handleSelectCustomer = async (customer: SelectedCustomer) => {
+    setShowCreateForm(false);
     setSelectedCustomer(customer);
     setLoading(true);
     setError(null);
@@ -146,6 +149,7 @@ export default function ClientesPage() {
 
   const handleClear = () => {
     setSelectedCustomer(null);
+    setShowCreateForm(false);
     setCylinders([]);
     setError(null);
     setEditingCustomer(false);
@@ -164,6 +168,8 @@ export default function ClientesPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t('clientes.title')}</h1>
 
+      {!showCreateForm ? (
+      <>
       <HistoryBrowser
         onCustomerSelected={handleSelectCustomer}
         onViewChange={(view) => {
@@ -396,6 +402,21 @@ export default function ClientesPage() {
           </>
         }
       />
+      {!selectedCustomer && (
+        <button
+          onClick={() => setShowCreateForm(true)}
+          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90"
+        >
+          {t('customer.create')}
+        </button>
+      )}
+      </>
+      ) : (
+        <CreateCustomerForm
+          onCreated={handleSelectCustomer}
+          onCancel={() => setShowCreateForm(false)}
+        />
+      )}
     </div>
   );
 }
