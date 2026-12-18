@@ -9,6 +9,7 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:db": "TEST_DATABASE_URL=${TEST_DATABASE_URL:-postgres://devuser:devpass@localhost:5432/devdb} vitest run lib/server/infrastructure",
+    "compare:apis": "node scripts/compare-apis.mjs",
     "db:pull": "drizzle-kit pull",
     "generate-pwa-icons": "node scripts/generate-pwa-icons.mjs"
   },
