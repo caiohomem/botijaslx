@@ -10,8 +10,10 @@ type CustomerPick = { customerId: string; name: string; phone: string; phoneType
 
 export function HistoryBrowser({
   onCustomerSelected,
+  onViewChange,
 }: {
   onCustomerSelected: (customer: CustomerPick) => void;
+  onViewChange?: (view: 'idle' | 'customer' | 'cylinder' | 'problems') => void;
 }) {
   const t = useTranslations();
   const [loading, setLoading] = useState(false);
@@ -64,6 +66,7 @@ export function HistoryBrowser({
     setError(null);
     try {
       setSelectedCustomerCylinders(await customersApi.getCylinders(customer.customerId));
+      onViewChange?.('customer');
       onCustomerSelected(customer);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao carregar botijas do cliente');
@@ -73,10 +76,15 @@ export function HistoryBrowser({
   };
 
   const openCylinder = (history: CylinderHistory) => {
-    setSelectedCustomerCylinders(null);
     setShowProblems(false);
     setCylinderHistory(history);
     setError(null);
+    onViewChange?.('cylinder');
+  };
+
+  const closeCylinder = () => {
+    setCylinderHistory(null);
+    onViewChange?.(selectedCustomerCylinders ? 'customer' : 'idle');
   };
 
   const refreshCurrentView = async () => {
@@ -127,6 +135,7 @@ export function HistoryBrowser({
     setShowProblems(true);
     setCylinderHistory(null);
     setSelectedCustomerCylinders(null);
+    onViewChange?.('problems');
     setProblemLoading(true);
     setError(null);
     try {
@@ -141,18 +150,25 @@ export function HistoryBrowser({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{t('dashboard.sections.history')}</h2>
-        <button onClick={() => void loadProblemCylinders()} className="px-3 py-1.5 border rounded-lg text-sm hover:bg-accent">
-          {t('dashboard.problemsTab')}
-        </button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <div className="min-w-0 sm:flex-1">
+          <CustomerSearch
+            onSelect={(customer) => void loadCustomer(customer)}
+            onSelectHistory={openCylinder}
+            disabled={loading}
+          />
+        </div>
+        <div className="flex gap-2">
+          <QrScanner
+            variant="icon"
+            onScan={(code) => { void historyApi.scanCylinder(code).then(openCylinder).catch((err) => setError(err instanceof Error ? err.message : t('dashboard.cylinderNotFound'))); }}
+            label={t('dashboard.scanCamera')}
+          />
+          <button onClick={() => void loadProblemCylinders()} className="h-[52px] px-3 border rounded-lg text-sm hover:bg-accent">
+            {t('dashboard.problemsTab')}
+          </button>
+        </div>
       </div>
-      <QrScanner onScan={(code) => { void historyApi.scanCylinder(code).then(openCylinder).catch((err) => setError(err instanceof Error ? err.message : t('dashboard.cylinderNotFound'))); }} label={t('dashboard.scanCamera')} />
-      <CustomerSearch
-        onSelect={(customer) => void loadCustomer(customer)}
-        onSelectHistory={openCylinder}
-        disabled={loading}
-      />
       {error && <div className="p-3 bg-destructive/10 text-destructive rounded-lg">{error}</div>}
       {loading && <div className="text-muted-foreground">{t('common.loading')}</div>}
       {showProblems && (
@@ -162,15 +178,12 @@ export function HistoryBrowser({
           <ProblemCylinderCard key={cylinder.cylinderId} cylinder={cylinder} t={t} formatDate={formatDate} onViewHistory={async (cylinderId) => {
             setCylinderHistory(await historyApi.getByCylinderId(cylinderId));
             setShowProblems(false);
+            onViewChange?.('cylinder');
           }} />
         ))}</div>
       )}
-      {selectedCustomerCylinders && (
+      {selectedCustomerCylinders && !cylinderHistory && (
         <div className="space-y-3">
-          <div className="p-4 border rounded-lg bg-muted/30">
-            <div className="font-semibold text-lg">{selectedCustomerCylinders.name}</div>
-            <div className="text-sm text-muted-foreground">{selectedCustomerCylinders.phone}</div>
-          </div>
           {(selectedCustomerCylinders.orders?.length ?? 0) === 0 ? (
             <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">{t('dashboard.noCylindersForCustomer')}</div>
           ) : selectedCustomerCylinders.orders.map((order) => (
@@ -181,19 +194,25 @@ export function HistoryBrowser({
         </div>
       )}
       {cylinderHistory && (
-        <div className="space-y-4">
-          <div className="p-4 border rounded-lg">
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <div className="text-sm text-muted-foreground">{t('dashboard.cylinder')}</div>
-                <div className="font-mono text-lg font-bold">#{String(cylinderHistory.sequentialNumber).padStart(4, '0')}</div>
-              </div>
-              <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStateColor(cylinderHistory.state)}`}>{t(`cylinder.status.${cylinderHistory.state.toLowerCase()}`)}</span>
+        <div className="overflow-hidden rounded-xl border">
+          <div className="flex items-start justify-between gap-3 border-b bg-muted/30 p-4">
+            <div className="min-w-0">
+              <div className="font-mono text-2xl font-bold leading-none">#{String(cylinderHistory.sequentialNumber).padStart(4, '0')}</div>
+              {cylinderHistory.customerName && (
+                <div className="mt-2">
+                  <div className="font-medium">{cylinderHistory.customerName}</div>
+                  <div className="text-sm text-muted-foreground">{cylinderHistory.customerPhone}</div>
+                </div>
+              )}
             </div>
-            {cylinderHistory.customerName && <div className="text-sm">{cylinderHistory.customerName}<div className="text-xs text-muted-foreground">{cylinderHistory.customerPhone}</div></div>}
+            <div className="flex flex-col items-end gap-2">
+              <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStateColor(cylinderHistory.state)}`}>{t(`cylinder.status.${cylinderHistory.state.toLowerCase()}`)}</span>
+              <button onClick={closeCylinder} className="text-sm text-muted-foreground hover:text-foreground">
+                {t('common.back')}
+              </button>
+            </div>
           </div>
-          <div className="p-4 border rounded-lg">
-            <h3 className="font-semibold mb-4">{t('dashboard.history')}</h3>
+          <div className="p-4">
             <CylinderTimeline history={cylinderHistory.history} formatDate={formatDate} getEventIcon={getEventIcon} t={t} inline
               onUndoAction={(historyEntryId, eventType) => { setUndoModal({ cylinderId: cylinderHistory.cylinderId, historyEntryId, eventType }); setUndoComment(''); }} />
           </div>
@@ -382,41 +401,45 @@ function CylinderTimeline({
   )?.id;
 
   return (
-    <div className={`space-y-3 ${!inline ? 'px-4 pb-4 border-t bg-muted/20' : ''}`}>
-      {!inline ? null : null}
-      {history.map((item, index) => {
+    <div className={!inline ? 'border-t bg-muted/20 px-4 py-4' : ''}>
+      <div className="relative">
+      <div className="absolute bottom-2 left-[15px] top-2 w-px bg-border" />
+      <div className="space-y-4">
+      {history.map((item) => {
         const canUndo =
           item.id === latestUndoableActiveId &&
           !!onUndoAction;
 
         return (
-        <div key={item.id} className={`flex gap-3 ${!inline && index === 0 ? 'pt-4' : ''}`}>
-          <div className="text-xl">{getEventIcon(item.eventType)}</div>
-          <div className="flex-1">
-            <div className="flex items-start justify-between gap-3">
-              <div className="font-medium">
-                {t(`dashboard.events.${item.eventType}`)}
-              </div>
-              {canUndo && (
-                <button
-                  onClick={() => onUndoAction?.(item.id, item.eventType)}
-                  className="px-2 py-1 border rounded-lg text-xs font-medium hover:bg-accent whitespace-nowrap"
-                >
-                  {t('dashboard.deleteAction')}
-                </button>
-              )}
+        <div key={item.id} className="relative flex gap-3">
+          <div className="z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-background text-base">
+            {getEventIcon(item.eventType)}
+          </div>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <div className="font-medium">
+              {t(`dashboard.events.${item.eventType}`)}
             </div>
             {item.details && (
-              <div className="text-sm text-muted-foreground">
+              <div className="text-sm text-muted-foreground break-words">
                 {formatHistoryDetails(item, t)}
               </div>
             )}
             <div className="text-xs text-muted-foreground">
               {formatDate(item.timestamp)}
             </div>
+            {canUndo && (
+              <button
+                onClick={() => onUndoAction?.(item.id, item.eventType)}
+                className="mt-1 text-xs font-medium text-muted-foreground underline hover:text-foreground"
+              >
+                {t('dashboard.deleteAction')}
+              </button>
+            )}
           </div>
         </div>
       )})}
+      </div>
+      </div>
     </div>
   );
 }

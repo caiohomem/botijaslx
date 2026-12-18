@@ -96,7 +96,7 @@
     "international": "International",
     "create": "Create Customer",
     "search": "Search Customer",
-    "searchWithHistory": "Name, phone or cylinder number",
+    "searchWithHistory": "Name, phone or number",
     "notFound": "Customer not found",
     "scanToIdentify": "Scan bottle to identify customer",
     "identifiedViaBottle": "Customer identified via bottle"
@@ -376,6 +376,7 @@
     "confirmDeleteCylinder": "Are you sure you want to delete cylinder #{number}? This action cannot be undone.",
     "cylinderDeleted": "Cylinder deleted successfully",
     "customerUpdated": "Customer updated successfully",
+    "manage": "Manage customer",
     "deleteCustomer": "Delete Customer",
     "confirmDeleteCustomer": "Are you sure you want to delete customer {name}? This action cannot be undone.",
     "customerDeleted": "Customer deleted successfully"

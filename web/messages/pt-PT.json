@@ -96,7 +96,7 @@
     "international": "Internacional",
     "create": "Criar Cliente",
     "search": "Pesquisar Cliente",
-    "searchWithHistory": "Nome, telefone ou número da botija",
+    "searchWithHistory": "Nome, telefone ou nº",
     "notFound": "Cliente não encontrado",
     "scanToIdentify": "Escanear botija para identificar cliente",
     "identifiedViaBottle": "Cliente identificado pela botija"
@@ -378,6 +378,7 @@
     "confirmDeleteCylinder": "Tem a certeza que quer eliminar a botija #{number}? Esta ação não pode ser desfeita.",
     "cylinderDeleted": "Botija eliminada com sucesso",
     "customerUpdated": "Cliente atualizado com sucesso",
+    "manage": "Gerir cliente",
     "deleteCustomer": "Eliminar Cliente",
     "confirmDeleteCustomer": "Tem a certeza que quer eliminar o cliente {name}? Esta ação não pode ser desfeita.",
     "customerDeleted": "Cliente eliminado com sucesso"
