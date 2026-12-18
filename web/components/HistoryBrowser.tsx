@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { customersApi, historyApi, cylindersApi, ordersApi, CylinderHistory, CustomerCylindersResult, CustomerOrder, ProblemCylinder } from '@/lib/api';
 import { QrScanner } from '@/components/QrScanner';
@@ -12,10 +12,12 @@ export function HistoryBrowser({
   onCustomerSelected,
   onViewChange,
   afterSearch,
+  resetKey = 0,
 }: {
   onCustomerSelected: (customer: CustomerPick) => void;
   onViewChange?: (view: 'idle' | 'customer' | 'cylinder' | 'problems') => void;
   afterSearch?: ReactNode;
+  resetKey?: number;
 }) {
   const t = useTranslations();
   const [loading, setLoading] = useState(false);
@@ -133,10 +135,24 @@ export function HistoryBrowser({
     }
   };
 
-  const loadProblemCylinders = async () => {
-    setShowProblems(true);
+  useEffect(() => {
+    if (resetKey === 0) return;
+    setShowProblems(false);
+    setProblemCylinders([]);
     setCylinderHistory(null);
     setSelectedCustomerCylinders(null);
+    setError(null);
+    onViewChange?.('idle');
+  }, [resetKey]);
+
+  const closeProblems = () => {
+    setShowProblems(false);
+    setProblemCylinders([]);
+    onViewChange?.(cylinderHistory ? 'cylinder' : selectedCustomerCylinders ? 'customer' : 'idle');
+  };
+
+  const loadProblemCylinders = async () => {
+    setShowProblems(true);
     onViewChange?.('problems');
     setProblemLoading(true);
     setError(null);
@@ -175,17 +191,22 @@ export function HistoryBrowser({
       {error && <div className="p-3 bg-destructive/10 text-destructive rounded-lg">{error}</div>}
       {loading && <div className="text-muted-foreground">{t('common.loading')}</div>}
       {showProblems && (
-        problemLoading ? <div className="text-muted-foreground">{t('common.loading')}</div> :
-        problemCylinders.length === 0 ? <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">{t('dashboard.problems.empty')}</div> :
-        <div className="space-y-2">{problemCylinders.map((cylinder) => (
+        <div className="space-y-3">
+          <button onClick={closeProblems} className="text-sm text-muted-foreground hover:text-foreground">
+            {t('common.back')}
+          </button>
+          {problemLoading ? <div className="text-muted-foreground">{t('common.loading')}</div> :
+          problemCylinders.length === 0 ? <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">{t('dashboard.problems.empty')}</div> :
+          <div className="space-y-2">{problemCylinders.map((cylinder) => (
           <ProblemCylinderCard key={cylinder.cylinderId} cylinder={cylinder} t={t} formatDate={formatDate} onViewHistory={async (cylinderId) => {
             setCylinderHistory(await historyApi.getByCylinderId(cylinderId));
             setShowProblems(false);
             onViewChange?.('cylinder');
           }} />
-        ))}</div>
+        ))}</div>}
+        </div>
       )}
-      {selectedCustomerCylinders && !cylinderHistory && (
+      {!showProblems && selectedCustomerCylinders && !cylinderHistory && (
         <div className="space-y-3">
           {(selectedCustomerCylinders.orders?.length ?? 0) === 0 ? (
             <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">{t('dashboard.noCylindersForCustomer')}</div>
@@ -196,7 +217,7 @@ export function HistoryBrowser({
           ))}
         </div>
       )}
-      {cylinderHistory && (
+      {!showProblems && cylinderHistory && (
         <div className="overflow-hidden rounded-xl border">
           <div className="flex items-start justify-between gap-3 border-b bg-muted/30 p-4">
             <div className="min-w-0">

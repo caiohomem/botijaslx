@@ -18,7 +18,7 @@ export default function ClientesPage() {
   const t = useTranslations();
   const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
+  const [searchReset, setSearchReset] = useState(0);
   const [cylinders, setCylinders] = useState<CustomerCylinder[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -55,7 +55,6 @@ export default function ClientesPage() {
     setConfirmDeleteCustomer(false);
     setConfirmDeleteCylinder(null);
     setDeleteError(null);
-    setManageOpen(false);
 
     try {
       const data = await customersApi.getCylinders(customer.customerId);
@@ -156,7 +155,7 @@ export default function ClientesPage() {
     setConfirmDeleteCustomer(false);
     setConfirmDeleteCylinder(null);
     setDeleteError(null);
-    setManageOpen(false);
+    setSearchReset((value) => value + 1);
   };
 
   const statusLabel = (group: 'cylinder.status' | 'order.status', value: string) => {
@@ -172,9 +171,7 @@ export default function ClientesPage() {
       <>
       <HistoryBrowser
         onCustomerSelected={handleSelectCustomer}
-        onViewChange={(view) => {
-          if (view === 'cylinder' || view === 'problems') setManageOpen(false);
-        }}
+        resetKey={searchReset}
         afterSearch={
           <>
             {successMessage && (
@@ -240,7 +237,7 @@ export default function ClientesPage() {
                 )}
               </div>
               <button
-                onClick={handleClear}
+                onClick={editingCustomer ? handleCancelEdit : handleClear}
                 className="text-sm text-muted-foreground hover:text-foreground"
               >
                 {t('common.back')}
@@ -330,14 +327,10 @@ export default function ClientesPage() {
 
           {!loading && (
             <div className="space-y-3">
-              <button
-                onClick={() => setManageOpen((open) => !open)}
-                className="font-semibold hover:underline"
-              >
+              <h2 className="font-semibold">
                 {t('clientes.cylinders')} ({cylinders.length})
-              </button>
-              {manageOpen && (
-              cylinders.length === 0 ? (
+              </h2>
+              {cylinders.length === 0 ? (
                 <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">
                   {t('clientes.noCylinders')}
                 </div>
@@ -393,7 +386,6 @@ export default function ClientesPage() {
                     </div>
                   ))}
                 </div>
-              )
               )}
             </div>
           )}
