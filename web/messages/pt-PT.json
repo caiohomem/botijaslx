@@ -96,6 +96,7 @@
     "international": "Internacional",
     "create": "Criar Cliente",
     "search": "Pesquisar Cliente",
+    "searchWithHistory": "Nome, telefone ou número da botija",
     "notFound": "Cliente não encontrado",
     "scanToIdentify": "Escanear botija para identificar cliente",
     "identifiedViaBottle": "Cliente identificado pela botija"

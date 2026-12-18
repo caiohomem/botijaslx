@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { CustomerSearch } from '@/components/CustomerSearch';
+import { HistoryBrowser } from '@/components/HistoryBrowser';
 import { CreateCustomerForm } from '@/components/CreateCustomerForm';
 import { customersApi, cylindersApi, CustomerCylinder } from '@/lib/api';
 import { clampPhoneDigits, detectPhoneMode, getPhoneMaxDigits, PhoneMode } from '@/lib/phone';
@@ -160,32 +160,23 @@ export default function ClientesPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t('clientes.title')}</h1>
 
-      {/* Search Area */}
-      {!selectedCustomer && (
+      {!showCreateForm ? (
         <div className="space-y-4">
-          {!showCreateForm ? (
-            <>
-              <CustomerSearch
-                onSelect={handleSelectCustomer}
-                disabled={loading}
-              />
-              <button
-                onClick={() => setShowCreateForm(true)}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90"
-              >
-                {t('customer.create')}
-              </button>
-            </>
-          ) : (
-            <CreateCustomerForm
-              onCreated={handleSelectCustomer}
-              onCancel={() => setShowCreateForm(false)}
-            />
-          )}
-          {error && (
-            <div className="p-3 bg-destructive/10 text-destructive rounded-lg">{error}</div>
+          <HistoryBrowser onCustomerSelected={handleSelectCustomer} />
+          {!selectedCustomer && (
+            <button
+              onClick={() => setShowCreateForm(true)}
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90"
+            >
+              {t('customer.create')}
+            </button>
           )}
         </div>
+      ) : (
+        <CreateCustomerForm
+          onCreated={handleSelectCustomer}
+          onCancel={() => setShowCreateForm(false)}
+        />
       )}
 
       {/* Success message */}

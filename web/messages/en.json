@@ -96,6 +96,7 @@
     "international": "International",
     "create": "Create Customer",
     "search": "Search Customer",
+    "searchWithHistory": "Name, phone or cylinder number",
     "notFound": "Customer not found",
     "scanToIdentify": "Scan bottle to identify customer",
     "identifiedViaBottle": "Customer identified via bottle"
