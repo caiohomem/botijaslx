@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { customersApi, historyApi, cylindersApi, ordersApi, CylinderHistory, CustomerCylindersResult, CustomerOrder, ProblemCylinder } from '@/lib/api';
 import { QrScanner } from '@/components/QrScanner';
@@ -11,9 +11,11 @@ type CustomerPick = { customerId: string; name: string; phone: string; phoneType
 export function HistoryBrowser({
   onCustomerSelected,
   onViewChange,
+  afterSearch,
 }: {
   onCustomerSelected: (customer: CustomerPick) => void;
   onViewChange?: (view: 'idle' | 'customer' | 'cylinder' | 'problems') => void;
+  afterSearch?: ReactNode;
 }) {
   const t = useTranslations();
   const [loading, setLoading] = useState(false);
@@ -169,6 +171,7 @@ export function HistoryBrowser({
           </button>
         </div>
       </div>
+      {afterSearch}
       {error && <div className="p-3 bg-destructive/10 text-destructive rounded-lg">{error}</div>}
       {loading && <div className="text-muted-foreground">{t('common.loading')}</div>}
       {showProblems && (

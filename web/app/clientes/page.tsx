@@ -17,9 +17,8 @@ interface SelectedCustomer {
 export default function ClientesPage() {
   const t = useTranslations();
   const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null);
-  const [historyView, setHistoryView] = useState<'idle' | 'customer' | 'cylinder' | 'problems'>('idle');
-  const [manageOpen, setManageOpen] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
   const [cylinders, setCylinders] = useState<CustomerCylinder[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
@@ -157,7 +156,6 @@ export default function ClientesPage() {
     setConfirmDeleteCustomer(false);
     setConfirmDeleteCylinder(null);
     setDeleteError(null);
-    setHistoryView('idle');
     setManageOpen(false);
   };
 
@@ -171,48 +169,20 @@ export default function ClientesPage() {
       <h1 className="text-2xl font-bold">{t('clientes.title')}</h1>
 
       {!showCreateForm ? (
-        <div className="space-y-4">
-          <HistoryBrowser
-            onCustomerSelected={handleSelectCustomer}
-            onViewChange={(view) => {
-              setHistoryView(view);
-              if (view === 'cylinder' || view === 'problems') setManageOpen(false);
-            }}
-          />
-          {!selectedCustomer && historyView === 'idle' && (
-            <button
-              onClick={() => setShowCreateForm(true)}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90"
-            >
-              {t('customer.create')}
-            </button>
-          )}
-        </div>
-      ) : (
-        <CreateCustomerForm
-          onCreated={handleSelectCustomer}
-          onCancel={() => setShowCreateForm(false)}
-        />
-      )}
-
-      {/* Success message */}
-      {successMessage && (
-        <div className="p-3 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg">
-          {successMessage}
-        </div>
-      )}
-
-      {selectedCustomer && historyView === 'cylinder' && !manageOpen && (
-        <button
-          onClick={() => setManageOpen(true)}
-          className="text-sm font-medium text-primary hover:underline"
-        >
-          {t('clientes.manage')}
-        </button>
-      )}
-
-      {/* Customer Detail */}
-      {selectedCustomer && (historyView !== 'cylinder' || manageOpen) && (
+      <>
+      <HistoryBrowser
+        onCustomerSelected={handleSelectCustomer}
+        onViewChange={(view) => {
+          if (view === 'cylinder' || view === 'problems') setManageOpen(false);
+        }}
+        afterSearch={
+          <>
+            {successMessage && (
+              <div className="p-3 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg">
+                {successMessage}
+              </div>
+            )}
+            {selectedCustomer && (
         <div className="space-y-4">
           {/* Customer Header Card */}
           <div className="p-4 border rounded-lg bg-muted/30 space-y-3">
@@ -428,6 +398,24 @@ export default function ClientesPage() {
             </div>
           )}
         </div>
+            )}
+          </>
+        }
+      />
+      {!selectedCustomer && (
+        <button
+          onClick={() => setShowCreateForm(true)}
+          className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90"
+        >
+          {t('customer.create')}
+        </button>
+      )}
+      </>
+      ) : (
+        <CreateCustomerForm
+          onCreated={handleSelectCustomer}
+          onCancel={() => setShowCreateForm(false)}
+        />
       )}
     </div>
   );
