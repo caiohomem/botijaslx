@@ -18,6 +18,7 @@ export default function ClientesPage() {
   const t = useTranslations();
   const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [searchReset, setSearchReset] = useState(0);
   const [manageOpen, setManageOpen] = useState(false);
   const [cylinders, setCylinders] = useState<CustomerCylinder[]>([]);
   const [loading, setLoading] = useState(false);
@@ -157,6 +158,7 @@ export default function ClientesPage() {
     setConfirmDeleteCylinder(null);
     setDeleteError(null);
     setManageOpen(false);
+    setSearchReset((value) => value + 1);
   };
 
   const statusLabel = (group: 'cylinder.status' | 'order.status', value: string) => {
@@ -172,6 +174,7 @@ export default function ClientesPage() {
       <>
       <HistoryBrowser
         onCustomerSelected={handleSelectCustomer}
+        resetKey={searchReset}
         onViewChange={(view) => {
           if (view === 'cylinder' || view === 'problems') setManageOpen(false);
         }}
@@ -240,7 +243,7 @@ export default function ClientesPage() {
                 )}
               </div>
               <button
-                onClick={handleClear}
+                onClick={editingCustomer ? handleCancelEdit : handleClear}
                 className="text-sm text-muted-foreground hover:text-foreground"
               >
                 {t('common.back')}
