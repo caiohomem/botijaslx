@@ -53,6 +53,16 @@ export function instantFromDate(date: Date): Instant {
   return format(BigInt(date.getTime()) * 1000n);
 }
 
+/**
+ * `System.Text.Json` DateTime: ISO-8601, at most 7 fractional digits, trailing zeros
+ * removed, and no decimal point when the fraction is zero.
+ */
+export function jsonDate(instant: Instant): string {
+  const fraction = instant.slice(20, 26).replace(/0+$/, '');
+  const head = instant.slice(0, 19);
+  return fraction ? `${head}.${fraction}Z` : `${head}Z`;
+}
+
 export function toDate(instant: Instant): Date {
   return new Date(Number(toEpochMicros(instant) / 1000n));
 }

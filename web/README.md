@@ -38,7 +38,7 @@ As rotas novas só respondem quando **as duas** variáveis estão definidas; cas
 
 O schema em `lib/server/db/schema.ts` é gerado com `npm run db:pull` a partir de um banco com as migrations do EF Core aplicadas. As migrations do EF continuam a ser a fonte de verdade: nunca correr `drizzle-kit push` nem `migrate`.
 
-Testes: `npm test`.
+Testes: `npm test`. Os testes dos repositórios correm contra um Postgres local com as migrations do EF aplicadas (apagam todas as tabelas, por isso só aceitam `localhost`): `npm run test:db`, ou `TEST_DATABASE_URL=postgres://… npm test` para outro banco local.
 
 ## Desenvolvimento
 
