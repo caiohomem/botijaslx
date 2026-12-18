@@ -2,17 +2,31 @@ import { formatPhoneForWhatsAppByType, PhoneMode } from './phone';
 
 const PROD_API_BASE_URL = 'https://botijaslx.onrender.com';
 
-const BROWSER_API_BASE_URL =
+/**
+ * Preview-only. When this is true the browser calls this deployment's own /api routes
+ * (the Neon preview branch). Production keeps calling the Render API.
+ */
+const useInternalApi = process.env.NEXT_PUBLIC_USE_INTERNAL_API === 'true';
+
+const externalApiBase =
   process.env.NEXT_PUBLIC_API_BASE ||
   process.env.NEXT_PUBLIC_API_URL ||
   (process.env.NODE_ENV === 'production' ? PROD_API_BASE_URL : 'http://localhost:8080');
 
-const SERVER_API_BASE_URL =
-  process.env.INTERNAL_API_BASE ||
-  BROWSER_API_BASE_URL;
+function browserApiBase(): string {
+  return useInternalApi ? '' : externalApiBase;
+}
+
+function serverApiBase(): string {
+  if (useInternalApi) {
+    const host = process.env.VERCEL_URL;
+    return host ? `https://${host}` : 'http://localhost:3000';
+  }
+  return process.env.INTERNAL_API_BASE || externalApiBase;
+}
 
 function getApiBaseUrl(): string {
-  return typeof window === 'undefined' ? SERVER_API_BASE_URL : BROWSER_API_BASE_URL;
+  return typeof window === 'undefined' ? serverApiBase() : browserApiBase();
 }
 
 const API_KEY = process.env.NEXT_PUBLIC_API_KEY ?? 'oficina';
@@ -26,7 +40,8 @@ function withApiKey(headers: HeadersInit = {}): HeadersInit {
 }
 
 export async function waitForApiReady(): Promise<void> {
-  const response = await fetch(`${BROWSER_API_BASE_URL}/health`, {
+  const healthUrl = useInternalApi ? '/api/health' : `${externalApiBase}/health`;
+  const response = await fetch(healthUrl, {
     method: 'GET',
     cache: 'no-store',
   });
