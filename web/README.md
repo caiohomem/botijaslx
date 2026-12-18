@@ -24,6 +24,22 @@ Para regenerar ícones: `npm run generate-pwa-icons`.
 
 O manifest é servido por `app/manifest.webmanifest/route.ts` e indica o próprio URL absoluto em `related_applications`, para o Chrome Android saber se a app está instalada (e voltar a mostrar o banner depois de desinstalar). O URL vem do pedido; `NEXT_PUBLIC_SITE_URL` só é preciso se o proxy não enviar `Host`/`X-Forwarded-Host` correctos.
 
+## API interna (migração do .NET, em curso)
+
+A API está a ser portada para route handlers do Next.js em `app/api/**`, com Drizzle em `lib/server/**`. Enquanto a migração decorre, produção continua a usar a API .NET no Render.
+
+As rotas novas só respondem quando **as duas** variáveis estão definidas; caso contrário devolvem `503`:
+
+| Variável | Preview (Vercel) | Production (Vercel) |
+|---|---|---|
+| `INTERNAL_API_ENABLED` | `true` | não definir até à troca |
+| `DATABASE_URL` | branch de teste do Neon (endpoint `-pooler`) | não definir até à troca |
+| `API_KEY` | igual à do Render | não definir até à troca |
+
+O schema em `lib/server/db/schema.ts` é gerado com `npm run db:pull` a partir de um banco com as migrations do EF Core aplicadas. As migrations do EF continuam a ser a fonte de verdade: nunca correr `drizzle-kit push` nem `migrate`.
+
+Testes: `npm test`.
+
 ## Desenvolvimento
 
 ```bash
