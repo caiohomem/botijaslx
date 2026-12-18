@@ -5,9 +5,10 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 interface QrScannerProps {
   onScan: (result: string) => void;
   label?: string;
+  variant?: 'button' | 'icon';
 }
 
-export function QrScanner({ onScan, label }: QrScannerProps) {
+export function QrScanner({ onScan, label, variant = 'button' }: QrScannerProps) {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scannerRef = useRef<any>(null);
@@ -141,15 +142,20 @@ export function QrScanner({ onScan, label }: QrScannerProps) {
   }, []);
 
   return (
-    <div className="space-y-2">
+    <div className={scanning ? 'basis-full space-y-2' : 'space-y-2'}>
       {!scanning ? (
         <button
           type="button"
           onClick={() => setScanning(true)}
-          className="px-4 py-3 border-2 border-dashed border-primary/50 rounded-lg hover:bg-primary/5 transition-colors w-full flex items-center justify-center gap-2 text-primary font-medium"
+          aria-label={label || 'Escanear QR Code'}
+          className={
+            variant === 'icon'
+              ? 'flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-primary/50 text-xl text-primary hover:bg-primary/5'
+              : 'px-4 py-3 border-2 border-dashed border-primary/50 rounded-lg hover:bg-primary/5 transition-colors w-full flex items-center justify-center gap-2 text-primary font-medium'
+          }
         >
-          <span className="text-xl">📷</span>
-          {label || 'Escanear QR Code'}
+          <span className="text-xl" aria-hidden>📷</span>
+          {variant === 'button' && (label || 'Escanear QR Code')}
         </button>
       ) : (
         <div className="relative border-2 border-primary rounded-lg overflow-hidden">

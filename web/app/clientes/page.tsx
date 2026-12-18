@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
-import { CustomerSearch } from '@/components/CustomerSearch';
+import { HistoryBrowser } from '@/components/HistoryBrowser';
 import { CreateCustomerForm } from '@/components/CreateCustomerForm';
 import { customersApi, cylindersApi, CustomerCylinder } from '@/lib/api';
 import { clampPhoneDigits, detectPhoneMode, getPhoneMaxDigits, PhoneMode } from '@/lib/phone';
@@ -17,6 +17,8 @@ interface SelectedCustomer {
 export default function ClientesPage() {
   const t = useTranslations();
   const [selectedCustomer, setSelectedCustomer] = useState<SelectedCustomer | null>(null);
+  const [historyView, setHistoryView] = useState<'idle' | 'customer' | 'cylinder' | 'problems'>('idle');
+  const [manageOpen, setManageOpen] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [cylinders, setCylinders] = useState<CustomerCylinder[]>([]);
   const [loading, setLoading] = useState(false);
@@ -54,6 +56,7 @@ export default function ClientesPage() {
     setConfirmDeleteCustomer(false);
     setConfirmDeleteCylinder(null);
     setDeleteError(null);
+    setManageOpen(false);
 
     try {
       const data = await customersApi.getCylinders(customer.customerId);
@@ -154,38 +157,42 @@ export default function ClientesPage() {
     setConfirmDeleteCustomer(false);
     setConfirmDeleteCylinder(null);
     setDeleteError(null);
+    setHistoryView('idle');
+    setManageOpen(false);
+  };
+
+  const statusLabel = (group: 'cylinder.status' | 'order.status', value: string) => {
+    const key = `${group}.${value.toLowerCase()}`;
+    return t.has(key) ? t(key) : value;
   };
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t('clientes.title')}</h1>
 
-      {/* Search Area */}
-      {!selectedCustomer && (
+      {!showCreateForm ? (
         <div className="space-y-4">
-          {!showCreateForm ? (
-            <>
-              <CustomerSearch
-                onSelect={handleSelectCustomer}
-                disabled={loading}
-              />
-              <button
-                onClick={() => setShowCreateForm(true)}
-                className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90"
-              >
-                {t('customer.create')}
-              </button>
-            </>
-          ) : (
-            <CreateCustomerForm
-              onCreated={handleSelectCustomer}
-              onCancel={() => setShowCreateForm(false)}
-            />
-          )}
-          {error && (
-            <div className="p-3 bg-destructive/10 text-destructive rounded-lg">{error}</div>
+          <HistoryBrowser
+            onCustomerSelected={handleSelectCustomer}
+            onViewChange={(view) => {
+              setHistoryView(view);
+              if (view === 'cylinder' || view === 'problems') setManageOpen(false);
+            }}
+          />
+          {!selectedCustomer && historyView === 'idle' && (
+            <button
+              onClick={() => setShowCreateForm(true)}
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90"
+            >
+              {t('customer.create')}
+            </button>
           )}
         </div>
+      ) : (
+        <CreateCustomerForm
+          onCreated={handleSelectCustomer}
+          onCancel={() => setShowCreateForm(false)}
+        />
       )}
 
       {/* Success message */}
@@ -195,12 +202,21 @@ export default function ClientesPage() {
         </div>
       )}
 
+      {selectedCustomer && historyView === 'cylinder' && !manageOpen && (
+        <button
+          onClick={() => setManageOpen(true)}
+          className="text-sm font-medium text-primary hover:underline"
+        >
+          {t('clientes.manage')}
+        </button>
+      )}
+
       {/* Customer Detail */}
-      {selectedCustomer && (
+      {selectedCustomer && (historyView !== 'cylinder' || manageOpen) && (
         <div className="space-y-4">
           {/* Customer Header Card */}
           <div className="p-4 border rounded-lg bg-muted/30 space-y-3">
-            <div className="flex justify-between items-start">
+            <div className="flex justify-between items-start gap-3">
               <div className="flex-1">
                 {!editingCustomer ? (
                   <div>
@@ -261,7 +277,7 @@ export default function ClientesPage() {
               </button>
             </div>
 
-            {/* Edit/Save buttons */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {!editingCustomer ? (
               <button
                 onClick={handleEditCustomer}
@@ -298,7 +314,9 @@ export default function ClientesPage() {
               >
                 {t('clientes.deleteCustomer')}
               </button>
-            ) : (
+            ) : null}
+            </div>
+            {confirmDeleteCustomer && (
               <div className="p-3 border border-destructive rounded-lg bg-destructive/10 space-y-2">
                 <p className="text-sm font-medium text-destructive">
                   {t('clientes.confirmDeleteCustomer', { name: selectedCustomer.name })}
@@ -342,11 +360,14 @@ export default function ClientesPage() {
 
           {!loading && (
             <div className="space-y-3">
-              <h2 className="font-semibold">
+              <button
+                onClick={() => setManageOpen((open) => !open)}
+                className="font-semibold hover:underline"
+              >
                 {t('clientes.cylinders')} ({cylinders.length})
-              </h2>
-
-              {cylinders.length === 0 ? (
+              </button>
+              {manageOpen && (
+              cylinders.length === 0 ? (
                 <div className="text-center text-muted-foreground py-8 border-2 border-dashed rounded-lg">
                   {t('clientes.noCylinders')}
                 </div>
@@ -361,8 +382,13 @@ export default function ClientesPage() {
                         <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-mono text-sm font-bold">
                           #{cylinder.sequentialNumber}
                         </div>
-                        <div className="text-xs text-muted-foreground">
-                          {cylinder.state} · {cylinder.orderStatus}
+                        <div className="flex flex-wrap gap-1">
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
+                            {statusLabel('cylinder.status', cylinder.state)}
+                          </span>
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
+                            {statusLabel('order.status', cylinder.orderStatus)}
+                          </span>
                         </div>
                       </div>
 
@@ -397,6 +423,7 @@ export default function ClientesPage() {
                     </div>
                   ))}
                 </div>
+              )
               )}
             </div>
           )}

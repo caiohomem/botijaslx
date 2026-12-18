@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
-import { customersApi } from '@/lib/api';
+import { customersApi, historyApi, CylinderHistory } from '@/lib/api';
 
 interface Customer {
   customerId: string;
@@ -14,22 +14,30 @@ interface Customer {
 interface CustomerSearchProps {
   onSelect: (customer: Customer) => void;
   onCreateNew?: (name: string) => void;
+  onSelectHistory?: (history: CylinderHistory) => void;
   disabled?: boolean;
 }
 
-export function CustomerSearch({ onSelect, onCreateNew, disabled = false }: CustomerSearchProps) {
+export function CustomerSearch({ onSelect, onCreateNew, onSelectHistory, disabled = false }: CustomerSearchProps) {
   const t = useTranslations();
   const [query, setQuery] = useState('');
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [cylinderHit, setCylinderHit] = useState<CylinderHistory | null>(null);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const onSelectHistoryRef = useRef(onSelectHistory);
+  onSelectHistoryRef.current = onSelectHistory;
+  const historySearch = Boolean(onSelectHistory);
 
   const search = useCallback(async (q: string) => {
-    if (q.trim().length < 2) {
+    const term = q.trim();
+    const cylinderQuery = onSelectHistoryRef.current && /[\d-]/.test(term);
+    if (term.length < 2 && !cylinderQuery) {
       setCustomers([]);
+      setCylinderHit(null);
       setOpen(false);
       return;
     }
@@ -38,12 +46,19 @@ export function CustomerSearch({ onSelect, onCreateNew, disabled = false }: Cust
     setError(null);
 
     try {
-      const result = await customersApi.search(q);
+      const [result, history] = await Promise.all([
+        term.length >= 2 ? customersApi.search(term) : Promise.resolve({ customers: [] as Customer[] }),
+        cylinderQuery
+          ? historyApi.scanCylinder(term).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       setCustomers(result.customers.slice(0, 5));
+      setCylinderHit(history);
       setOpen(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao buscar clientes');
       setCustomers([]);
+      setCylinderHit(null);
     } finally {
       setLoading(false);
     }
@@ -51,14 +66,16 @@ export function CustomerSearch({ onSelect, onCreateNew, disabled = false }: Cust
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (query.trim().length < 2) {
+    const term = query.trim();
+    if (term.length < 2 && !(historySearch && /[\d-]/.test(term))) {
       setCustomers([]);
+      setCylinderHit(null);
       setOpen(false);
       return;
     }
     debounceRef.current = setTimeout(() => search(query), 300);
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [query, search]);
+  }, [query, search, historySearch]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -98,7 +115,7 @@ export function CustomerSearch({ onSelect, onCreateNew, disabled = false }: Cust
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('customer.search')}
+          placeholder={onSelectHistory ? t('customer.searchWithHistory') : t('customer.search')}
           className="w-full px-4 py-3 border rounded-lg bg-background text-foreground text-lg pr-10"
           disabled={disabled}
           autoFocus
@@ -119,6 +136,23 @@ export function CustomerSearch({ onSelect, onCreateNew, disabled = false }: Cust
       {/* Dropdown results */}
       {open && (
         <div className="absolute z-50 w-full mt-1 bg-background border rounded-lg shadow-lg overflow-hidden">
+          {cylinderHit && onSelectHistory && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                setQuery('');
+                onSelectHistory(cylinderHit);
+              }}
+              disabled={disabled}
+              className="w-full px-4 py-3 text-left hover:bg-accent transition-colors border-b"
+            >
+              <div className="text-xs uppercase tracking-wide text-muted-foreground">{t('dashboard.history')}</div>
+              <div className="font-semibold font-mono">#{String(cylinderHit.sequentialNumber).padStart(4, '0')}</div>
+              {cylinderHit.customerName && (
+                <div className="text-sm text-muted-foreground">{cylinderHit.customerName}</div>
+              )}
+            </button>
+          )}
           {customers.length > 0 ? (
             <>
               {customers.map((customer) => (
@@ -135,11 +169,11 @@ export function CustomerSearch({ onSelect, onCreateNew, disabled = false }: Cust
                 </button>
               ))}
             </>
-          ) : (
+          ) : !cylinderHit ? (
             <div className="px-4 py-3 text-sm text-muted-foreground">
               {t('customer.notFound')}
             </div>
-          )}
+          ) : null}
 
           {/* Create new customer link */}
           {onCreateNew && (
