@@ -284,8 +284,8 @@ export default function FillingPage() {
         const offQueueDecision = decideFillingScanOffQueue({
           cylinderId: cylinderData.cylinderId,
           state: cylinderData.state,
-          currentOrderId: cylinderData.currentOrderId,
-          currentOrderStatus: cylinderData.currentOrderStatus,
+          currentOrderId: cylinderData.currentOrderId ?? null,
+          currentOrderStatus: cylinderData.currentOrderStatus ?? null,
         });
 
         if (offQueueDecision.kind === 'alreadyProcessed') {
