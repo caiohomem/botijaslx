@@ -8,6 +8,7 @@ import { QrScanner } from '@/components/QrScanner';
 import { formatWhatsAppTemplate } from '@/lib/settings';
 import { useMessagingAppSettings } from '@/hooks/useMessagingAppSettings';
 import { getWaitTimeMinutes, formatWaitTime } from '@/lib/time';
+import { decideFillingScanOffQueue } from '@/lib/filling/decideFillingScan';
 
 const PROBLEM_TYPES = [
   'valve',
@@ -280,19 +281,32 @@ export default function FillingPage() {
         const cylinderData = await historyApi.scanCylinder(trimmed);
         const cylinderLabel = `#${String(cylinderData.sequentialNumber).padStart(4, '0')}`;
 
-        if (
-          cylinderData.state === 'Ready' &&
-          cylinderData.currentOrderStatus === 'Open' &&
-          cylinderData.currentOrderId
-        ) {
+        const offQueueDecision = decideFillingScanOffQueue({
+          cylinderId: cylinderData.cylinderId,
+          state: cylinderData.state,
+          currentOrderId: cylinderData.currentOrderId,
+          currentOrderStatus: cylinderData.currentOrderStatus,
+        });
+
+        if (offQueueDecision.kind === 'alreadyProcessed') {
+          setError(null);
+          playSound('success');
+          setSuccessMessage(t('filling.alreadyMarked', { cylinder: cylinderLabel }));
+          setTimeout(() => setSuccessMessage(null), 5000);
+          setScanInput('');
+          loadQueue({ silent: true });
+          return;
+        }
+
+        if (offQueueDecision.kind === 'markReadyIdempotent') {
           setActionLoading(cylinderData.cylinderId);
           setError(null);
           setSuccessMessage(null);
 
           const orderCylinder = cylinders.find(c => c.orderId === cylinderData.currentOrderId);
-          const result = await cylindersApi.markReady(cylinderData.cylinderId);
+          const result = await cylindersApi.markReady(offQueueDecision.cylinderId);
           const fallbackCylinder: FillingQueueItem | undefined = orderCylinder ?? (
-            cylinderData.customerName
+            cylinderData.customerName && cylinderData.currentOrderId
               ? {
                   cylinderId: cylinderData.cylinderId,
                   sequentialNumber: cylinderData.sequentialNumber,
