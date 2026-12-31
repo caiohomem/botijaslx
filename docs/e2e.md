@@ -58,5 +58,13 @@ Workflow `.github/workflows/e2e.yml` em push/PR para `master` (caminhos `web/**`
 | `pickup-deliver-smoke.spec.ts` | Média | Entrega UI em Recolha |
 | `pickup-filter-shipping.spec.ts` | Média | Filtros Recolha/Envio na página Out |
 | `delivery-smoke.spec.ts` | Média | Página In carrega pesquisa de cliente |
+| `auth-shell.spec.ts` | Alta | Login inválido, redirect sem sessão, navegação In/Enchimento/Out, logout, `/business` só admin |
+| `delivery-intake-ui.spec.ts` | Alta | Criar cliente e fechar intake na UI (sem impressora), histórico/botijas, não encontrado, telefone duplicado |
+| `filling-ui.spec.ts` | Alta | Botão Marcar como Cheia, reportar problema, scan desconhecido, enchimento parcial, último cilindro completa o pedido |
+| `pickup-shipping.spec.ts` | Alta | Pesquisa de recolha pronta, marcar envio na UI, pedido entregue sai da lista |
+| `pages-smoke.spec.ts` | Média | `/clientes`, cancelar pedido na UI, `/dashboard`, `/settings`, `/track` público |
+| `api-business-rules.spec.ts` | Alta | Health público, 401 sem chave, cancelar, entregar último, fila só Received+Open, problema fora da fila, telefone duplicado, pesquisa de prontos |
+
+Câmara QR, impressora física e `window.open` do WhatsApp não são exercitados. Gravar `/settings` também não: a Neon dev é partilhada.
 
 Assertões usam `data-testid` onde útil e strings de `messages/pt-PT.json`.
