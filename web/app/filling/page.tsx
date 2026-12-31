@@ -436,6 +436,7 @@ export default function FillingPage() {
       <div className="flex gap-2">
         <input
           type="text"
+          data-testid="filling-scan-input"
           value={scanInput}
           onChange={(e) => setScanInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleScan()}
@@ -454,13 +455,13 @@ export default function FillingPage() {
 
       {/* Messages */}
       {error && (
-        <div className="p-3 bg-destructive/10 text-destructive rounded-lg">
+        <div data-testid="filling-alert-error" className="p-3 bg-destructive/10 text-destructive rounded-lg">
           {error}
         </div>
       )}
 
       {successMessage && (
-        <div className="p-3 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg">
+        <div data-testid="filling-alert-success" className="p-3 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg">
           {successMessage}
         </div>
       )}
