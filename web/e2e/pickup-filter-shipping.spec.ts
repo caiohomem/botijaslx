@@ -8,12 +8,10 @@ test.describe('Pickup — fulfillment filter', () => {
     const pickup = await seedIntake(request, {
       newCylinderCount: 1,
       fulfillmentMethod: 'Pickup',
-      customerName: 'E2E Filtro Recolha UI',
     });
     const shipping = await seedIntake(request, {
       newCylinderCount: 1,
       fulfillmentMethod: 'Shipping',
-      customerName: 'E2E Filtro Envio UI',
     });
     await markOrderReady(request, pickup.orderId);
     await markOrderReady(request, shipping.orderId);
@@ -23,17 +21,27 @@ test.describe('Pickup — fulfillment filter', () => {
       await waitForAppReady(page);
       await page.goto('/pickup');
 
-      await expect(page.getByText('E2E Filtro Recolha UI')).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByText('E2E Filtro Envio UI')).toBeVisible();
+      const search = page.getByTestId('pickup-search-input');
+      await search.fill(pickup.customerName);
+      await expect(page.getByText(pickup.customerName)).toBeVisible({ timeout: 30_000 });
+      await search.fill(shipping.customerName);
+      await expect(page.getByText(shipping.customerName)).toBeVisible({ timeout: 30_000 });
+      await search.fill('');
 
-      await page.getByRole('button', { name: t('pickup.filters.shipping') }).click();
+      await search.fill(pickup.customerName);
+      await expect(page.getByText(pickup.customerName)).toBeVisible({ timeout: 30_000 });
 
-      await expect(page.getByText('E2E Filtro Envio UI')).toBeVisible();
-      await expect(page.getByText('E2E Filtro Recolha UI')).toHaveCount(0);
+      await page.getByRole('button', { name: t.pickup.filters.shipping }).click();
+      await expect(page.getByText(pickup.customerName)).toHaveCount(0);
 
-      await page.getByRole('button', { name: t('pickup.filters.pickup') }).click();
-      await expect(page.getByText('E2E Filtro Recolha UI')).toBeVisible();
-      await expect(page.getByText('E2E Filtro Envio UI')).toHaveCount(0);
+      await search.fill(shipping.customerName);
+      await expect(page.getByText(shipping.customerName)).toBeVisible({ timeout: 30_000 });
+
+      await page.getByRole('button', { name: t.pickup.filters.pickup }).click();
+      await expect(page.getByText(shipping.customerName)).toHaveCount(0);
+
+      await search.fill(pickup.customerName);
+      await expect(page.getByText(pickup.customerName)).toBeVisible({ timeout: 30_000 });
     } finally {
       await disposeSeededIntake(request, pickup);
       await disposeSeededIntake(request, shipping);

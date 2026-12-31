@@ -7,7 +7,6 @@ test.describe('Pickup — deliver smoke', () => {
   test('delivers a ready pickup order from the UI', async ({ page, request }) => {
     const seeded = await seedIntake(request, {
       newCylinderCount: 1,
-      customerName: 'E2E Pickup Entrega',
     });
     await markOrderReady(request, seeded.orderId);
 
@@ -16,18 +15,18 @@ test.describe('Pickup — deliver smoke', () => {
       await waitForAppReady(page);
       await page.goto('/pickup');
 
-      await page.getByTestId('pickup-search-input').fill('E2E Pickup Entrega');
-      await expect(page.getByText('E2E Pickup Entrega')).toBeVisible({ timeout: 30_000 });
+      await page.getByTestId('pickup-search-input').fill(seeded.customerName);
+      await expect(page.getByText(seeded.customerName)).toBeVisible({ timeout: 30_000 });
 
-      await page.getByRole('button', { name: `✓ ${t('pickup.completeAndThank')}` }).first().click();
+      await page.getByRole('button', { name: `✓ ${t.pickup.completeAndThank}` }).first().click();
 
       await expect(
         page.getByText(
-          formatMessage(t.pickup.confirmDeliver, { count: 1, name: 'E2E Pickup Entrega' }),
+          formatMessage(t.pickup.confirmDeliver, { count: 1, name: seeded.customerName }),
         ),
       ).toBeVisible();
 
-      await page.getByRole('button', { name: t('pickup.deliver') }).click();
+      await page.getByRole('button', { name: t.pickup.deliver }).click();
 
       await expect(page.getByTestId('pickup-alert-success')).toContainText(
         t.pickup.orderComplete,

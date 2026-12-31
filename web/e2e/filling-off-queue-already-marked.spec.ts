@@ -27,9 +27,9 @@ test.describe('Filling — off-queue duplicate scan', () => {
       await waitForAppReady(page);
       await page.goto('/filling');
 
-      await expect(page.getByText(t.filling.empty)).toBeVisible({ timeout: 30_000 });
-
       const scanInput = page.getByTestId('filling-scan-input');
+      await expect(scanInput).toBeVisible({ timeout: 30_000 });
+
       await scanInput.fill(cylinderLabel(cylinder.sequentialNumber));
       await page.getByRole('button', { name: 'OK' }).click();
 

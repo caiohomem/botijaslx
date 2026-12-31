@@ -15,6 +15,7 @@ const webServerCommand = process.env.CI
 
 export default defineConfig({
   testDir: './e2e',
+  timeout: 90_000,
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,

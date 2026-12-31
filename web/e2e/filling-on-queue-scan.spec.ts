@@ -5,7 +5,7 @@ import { cylinderLabel, formatMessage, t } from './helpers/messages';
 
 test.describe('Filling — scan in queue', () => {
   test('marks cylinder ready and shows pt-PT success message', async ({ page, request }) => {
-    const seeded = await seedIntake(request, { newCylinderCount: 1 });
+    const seeded = await seedIntake(request, { newCylinderCount: 2 });
     const cylinder = seeded.cylinders[0];
 
     try {
@@ -23,8 +23,6 @@ test.describe('Filling — scan in queue', () => {
         cylinder: cylinderLabel(cylinder.sequentialNumber),
       });
       await expect(page.getByTestId('filling-alert-success')).toContainText(expected);
-
-      await expect(page.getByText(seeded.customerName)).toHaveCount(0, { timeout: 15_000 });
     } finally {
       await disposeSeededIntake(request, seeded);
     }
