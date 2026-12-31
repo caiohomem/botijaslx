@@ -314,6 +314,7 @@ export default function PickupPage() {
       <div className="relative">
         <input
           type="text"
+          data-testid="pickup-search-input"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder={t('pickup.searchPlaceholder')}
@@ -339,7 +340,7 @@ export default function PickupPage() {
       )}
 
       {successMessage && (
-        <div className="p-3 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg">
+        <div data-testid="pickup-alert-success" className="p-3 bg-green-500/10 text-green-600 dark:text-green-400 rounded-lg">
           {successMessage}
         </div>
       )}

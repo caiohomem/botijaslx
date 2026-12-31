@@ -38,7 +38,9 @@ As rotas novas só respondem quando **as duas** variáveis estão definidas; cas
 
 O schema em `lib/server/db/schema.ts` é gerado com `npm run db:pull` a partir de um banco com as migrations do EF Core aplicadas. As migrations do EF continuam a ser a fonte de verdade: nunca correr `drizzle-kit push` nem `migrate`.
 
-Testes: `npm test`. Os testes dos repositórios correm contra um Postgres local com as migrations do EF aplicadas (apagam todas as tabelas, por isso só aceitam `localhost`): `npm run test:db`, ou `TEST_DATABASE_URL=postgres://… npm test` para outro banco local.
+Testes: `npm test` (Vitest). E2E com Playwright contra Neon dev + API interna: ver [docs/e2e.md](../docs/e2e.md) (`npm run test:e2e` em `web/`).
+
+Os testes dos repositórios correm contra um Postgres local com as migrations do EF aplicadas (apagam todas as tabelas, por isso só aceitam `localhost`): `npm run test:db`, ou `TEST_DATABASE_URL=postgres://… npm test` para outro banco local.
 
 Comparar as duas APIs em HTTP, na mesma base local (também a apaga): `npm run compare:apis`, com a API .NET em `COMPARE_A` (por omissão `http://localhost:5001`) e o Next em `COMPARE_B` (por omissão `http://localhost:3010`). O health do .NET é `/health` e o do Next é `/api/health`.
 

@@ -13,6 +13,36 @@ export type FillingScanDecision =
   | { kind: 'alreadyProcessed' }
   | { kind: 'notInQueue' };
 
+export type FillingScanQueue =
+  | 'filling'
+  | 'pickup'
+  | 'shipping'
+  | 'problem'
+  | 'delivered'
+  | 'cancelled'
+  | 'none';
+
+export type FillingScanLocationInput = {
+  state: string;
+  currentOrderStatus: string | null;
+  fulfillmentMethod?: string | null;
+  shippedAt?: string | null;
+};
+
+/** Where the cylinder sits after it is no longer waiting to be filled. */
+export function fillingScanQueue(data: FillingScanLocationInput): FillingScanQueue {
+  if (data.currentOrderStatus === 'Cancelled') return 'cancelled';
+  if (data.state === 'Problem') return 'problem';
+  if (data.state === 'Delivered' || data.currentOrderStatus === 'Completed' || data.shippedAt) {
+    return 'delivered';
+  }
+  if (data.state === 'Ready' && data.currentOrderStatus === 'ReadyForPickup') {
+    return data.fulfillmentMethod === 'Shipping' ? 'shipping' : 'pickup';
+  }
+  if (data.state === 'Received' && data.currentOrderStatus === 'Open') return 'filling';
+  return 'none';
+}
+
 export function isProcessedForFilling(state: string): boolean {
   return PROCESSED_STATES.has(state);
 }

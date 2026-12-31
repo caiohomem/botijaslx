@@ -289,6 +289,8 @@ async function cylinderHistoryDto(cylinder: Cylinder, deps: Deps) {
     createdAt: jsonDate(cylinder.createdAt),
     currentOrderId: order?.orderId ?? null,
     currentOrderStatus: order?.status ?? null,
+    fulfillmentMethod: order?.fulfillmentMethod ?? null,
+    shippedAt: order?.shippedAt ? jsonDate(order.shippedAt) : null,
     customerName: customer?.name ?? null,
     customerPhone: customer?.phone.value ?? null,
     history: history.map(historyItem),
