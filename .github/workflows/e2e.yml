@@ -33,8 +33,17 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  e2e-bootstrap-notice:
+    needs: vitest
+    if: ${{ secrets.E2E_DATABASE_URL == '' || secrets.E2E_API_KEY == '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::notice title=E2E secrets::Set E2E_DATABASE_URL and E2E_API_KEY in repository Actions secrets (Neon dev pooler + API key). See docs/e2e.md. Playwright job is skipped until both are configured."
+
   e2e:
     needs: vitest
+    if: ${{ secrets.E2E_DATABASE_URL != '' && secrets.E2E_API_KEY != '' }}
     runs-on: ubuntu-latest
     defaults:
       run:
