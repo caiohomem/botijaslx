@@ -43,7 +43,7 @@ Não é usado: os E2E não dependem de HTTP externo mockável (WhatsApp abre `wi
 
 Workflow `.github/workflows/e2e.yml` em push/PR para `master` (caminhos `web/**`). Secrets no GitHub:
 
-- **`E2E_DATABASE_URL`** — pooler da branch dev (`ep-dark-block-…` ou equivalente acordado)
+- **`E2E_DATABASE_URL`** — pooler da branch **dev** do projeto Neon `botijaslx` (`ep-patient-brook-agt4u48z-pooler.c-2.eu-central-1.aws.neon.tech`)
 - **`E2E_API_KEY`** — mesma chave que `API_KEY` na API
 
 ## Cenários (specs)

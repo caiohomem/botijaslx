@@ -8,9 +8,9 @@ async function globalSetup() {
 
   const hostMatch = databaseUrl.match(/@([^/]+)\//);
   const host = hostMatch?.[1] ?? '';
-  if (host.includes('ep-damp-rice')) {
+  if (host.includes('ep-damp-rice') || host.includes('ep-dark-block')) {
     console.warn(
-      '[e2e] Warning: connection host looks like production Neon. Use the dev pooler from E2E_DATABASE_URL.',
+      '[e2e] Warning: connection host is not the botijaslx dev pooler. Use E2E_DATABASE_URL for branch dev (ep-patient-brook-…).',
     );
   }
 
