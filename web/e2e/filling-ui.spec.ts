@@ -1,7 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { disposeSeededIntake, getCustomerCylinders, seedIntake } from './helpers/api';
+import {
+  disposeSeededIntake,
+  getCustomerCylinders,
+  markOrderReady,
+  reportCylinderProblem,
+  seedIntake,
+} from './helpers/api';
 import { loginAsOperator, waitForAppReady } from './helpers/auth';
-import { formatMessage, t } from './helpers/messages';
+import { cylinderLabel, formatMessage, t } from './helpers/messages';
 import { fillingOrderCard } from './helpers/ui';
 
 test.describe('Filling UI', () => {
@@ -59,7 +65,65 @@ test.describe('Filling UI', () => {
     await scanInput.fill('E2E-UNKNOWN-CODE-999999');
     await page.getByRole('button', { name: 'OK' }).click();
 
-    await expect(page.getByTestId('filling-alert-error')).toHaveText(t.filling.notFound);
+    await expect(page.getByTestId('filling-alert-error')).toHaveText(
+      formatMessage(t.filling.scanNotFound, { code: 'E2E-UNKNOWN-CODE-999999' }),
+    );
+  });
+
+  test('scanning a problem cylinder shows Problemas queue and current state', async ({
+    page,
+    request,
+  }) => {
+    const seeded = await seedIntake(request, { newCylinderCount: 1 });
+    const cylinder = seeded.cylinders[0];
+
+    try {
+      await reportCylinderProblem(request, cylinder.cylinderId);
+      await loginAsOperator(page);
+      await waitForAppReady(page);
+      await page.goto('/filling');
+
+      const scanInput = page.getByTestId('filling-scan-input');
+      await expect(scanInput).toBeVisible({ timeout: 30_000 });
+      await scanInput.fill(cylinderLabel(cylinder.sequentialNumber));
+      await page.getByRole('button', { name: 'OK' }).click();
+
+      await expect(page.getByTestId('filling-alert-success')).toHaveText(
+        formatMessage(t.filling.scanLocationWithCustomer, {
+          cylinder: cylinderLabel(cylinder.sequentialNumber),
+          state: t.cylinder.status.problem,
+          queue: t.filling.queueProblem,
+          orderStatus: t.order.status.readyForPickup,
+          name: seeded.customerName,
+        }),
+      );
+    } finally {
+      await disposeSeededIntake(request, seeded);
+    }
+  });
+
+  test('scanning a delivered cylinder shows it is already delivered', async ({ page, request }) => {
+    const seeded = await seedIntake(request, { newCylinderCount: 1 });
+    const cylinder = seeded.cylinders[0];
+
+    try {
+      await markOrderReady(request, seeded.orderId);
+      await disposeSeededIntake(request, seeded);
+
+      await loginAsOperator(page);
+      await waitForAppReady(page);
+      await page.goto('/filling');
+
+      const scanInput = page.getByTestId('filling-scan-input');
+      await expect(scanInput).toBeVisible({ timeout: 30_000 });
+      await scanInput.fill(cylinderLabel(cylinder.sequentialNumber));
+      await page.getByRole('button', { name: 'OK' }).click();
+
+      await expect(page.getByTestId('filling-alert-success')).toContainText(t.filling.queueDelivered);
+      await expect(page.getByTestId('filling-alert-success')).toContainText(t.cylinder.status.delivered);
+    } finally {
+      await disposeSeededIntake(request, seeded);
+    }
   });
 
   test('partial fill keeps the order Open and shows progress', async ({ page, request }) => {

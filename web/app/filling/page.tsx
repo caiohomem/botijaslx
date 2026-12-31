@@ -8,7 +8,7 @@ import { QrScanner } from '@/components/QrScanner';
 import { formatWhatsAppTemplate } from '@/lib/settings';
 import { useMessagingAppSettings } from '@/hooks/useMessagingAppSettings';
 import { getWaitTimeMinutes, formatWaitTime } from '@/lib/time';
-import { decideFillingScanOffQueue } from '@/lib/filling/decideFillingScan';
+import { decideFillingScanOffQueue, fillingScanQueue } from '@/lib/filling/decideFillingScan';
 
 const PROBLEM_TYPES = [
   'valve',
@@ -251,6 +251,36 @@ export default function FillingPage() {
     return t(`order.status.${status.toLowerCase()}`);
   };
 
+  const formatScanLocation = (
+    cylinderData: {
+      state: string;
+      currentOrderStatus?: string | null;
+      fulfillmentMethod?: string | null;
+      shippedAt?: string | null;
+      customerName?: string | null;
+    },
+    cylinderLabel: string,
+  ) => {
+    const queue = fillingScanQueue({
+      state: cylinderData.state,
+      currentOrderStatus: cylinderData.currentOrderStatus ?? null,
+      fulfillmentMethod: cylinderData.fulfillmentMethod,
+      shippedAt: cylinderData.shippedAt,
+    });
+    const params = {
+      cylinder: cylinderLabel,
+      state: formatCylinderStatus(cylinderData.state),
+      queue: t(`filling.queue${queue[0].toUpperCase()}${queue.slice(1)}`),
+      orderStatus: cylinderData.currentOrderStatus
+        ? formatOrderStatus(cylinderData.currentOrderStatus)
+        : t('filling.orderUnknown'),
+      name: cylinderData.customerName ?? '',
+    };
+    return cylinderData.customerName
+      ? t('filling.scanLocationWithCustomer', params)
+      : t('filling.scanLocation', params);
+  };
+
   const handleScanValue = async (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
@@ -291,10 +321,41 @@ export default function FillingPage() {
         if (offQueueDecision.kind === 'alreadyProcessed') {
           setError(null);
           playSound('success');
-          setSuccessMessage(t('filling.alreadyMarked', { cylinder: cylinderLabel }));
-          setTimeout(() => setSuccessMessage(null), 5000);
+          setSuccessMessage(formatScanLocation(cylinderData, cylinderLabel));
+          setTimeout(() => setSuccessMessage(null), 7000);
           setScanInput('');
           loadQueue({ silent: true });
+          return;
+        }
+
+        if (
+          cylinderData.state === 'Received' &&
+          cylinderData.currentOrderStatus === 'Open' &&
+          cylinderData.cylinderId
+        ) {
+          setActionLoading(cylinderData.cylinderId);
+          setError(null);
+          setSuccessMessage(null);
+          const result = await cylindersApi.markReady(cylinderData.cylinderId);
+          const fallbackCylinder: FillingQueueItem | undefined =
+            cylinderData.customerName && cylinderData.currentOrderId
+              ? {
+                  cylinderId: cylinderData.cylinderId,
+                  sequentialNumber: cylinderData.sequentialNumber,
+                  labelToken: cylinderData.labelToken,
+                  state: cylinderData.state,
+                  receivedAt: cylinderData.createdAt,
+                  orderId: cylinderData.currentOrderId,
+                  customerName: cylinderData.customerName,
+                  customerPhone: cylinderData.customerPhone ?? '',
+                  customerPhoneType: 'PT',
+                  fulfillmentMethod: cylinderData.fulfillmentMethod ?? 'Pickup',
+                  totalCylindersInOrder: result.totalCylindersInOrder,
+                  readyCylindersInOrder: result.readyCylindersInOrder,
+                }
+              : undefined;
+          applyMarkReadyResult(result, fallbackCylinder, { cylinderLabel });
+          setScanInput('');
           return;
         }
 
@@ -331,27 +392,15 @@ export default function FillingPage() {
           return;
         }
 
-        const stateLabel = formatCylinderStatus(cylinderData.state);
-        const orderStatusLabel = formatOrderStatus(cylinderData.currentOrderStatus);
-
-        const message = cylinderData.currentOrderStatus
-          ? t('filling.notInQueueWithStatusAndOrder', {
-              cylinder: cylinderLabel,
-              state: stateLabel,
-              orderStatus: orderStatusLabel,
-            })
-          : t('filling.notInQueueWithStatus', {
-              cylinder: cylinderLabel,
-              state: stateLabel,
-            });
-
-        setError(message);
+        setSuccessMessage(null);
+        setError(formatScanLocation(cylinderData, cylinderLabel));
         loadQueue({ silent: true });
-        setTimeout(() => setError(null), 5000);
+        setTimeout(() => setError(null), 7000);
       }
     } catch {
-      setError(t('filling.notFound'));
-      setTimeout(() => setError(null), 3000);
+      setSuccessMessage(null);
+      setError(t('filling.scanNotFound', { code: trimmed }));
+      setTimeout(() => setError(null), 5000);
     } finally {
       processingScansRef.current.delete(scanKey);
       setActionLoading(null);

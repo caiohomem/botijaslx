@@ -541,6 +541,8 @@ export interface CylinderHistory {
   createdAt: string;
   currentOrderId?: string;
   currentOrderStatus?: string;
+  fulfillmentMethod?: string;
+  shippedAt?: string;
   customerName?: string;
   customerPhone?: string;
   history: CylinderHistoryItem[];

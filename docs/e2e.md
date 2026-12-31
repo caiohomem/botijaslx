@@ -52,7 +52,7 @@ Workflow `.github/workflows/e2e.yml` em push/PR para `master` (caminhos `web/**`
 |---|---|---|
 | `health.spec.ts` | Alta | `GET /api/health` → `{ status: 'ok' }` |
 | `filling-on-queue-scan.spec.ts` | Alta | Scan na fila marca cheia + mensagem pt-PT |
-| `filling-off-queue-already-marked.spec.ts` | Alta | Segunda leitura off-queue após `ReadyForPickup` → «já marcada» |
+| `filling-off-queue-already-marked.spec.ts` | Alta | Segunda leitura off-queue após `ReadyForPickup` → estado Pronta e fila Out |
 | `intake-open-queue.spec.ts` | Alta | Intake deixa pedido `Open` na fila (API) |
 | `filling-queue-fulfillment-badges.spec.ts` | Alta | Badges Recolha vs Envio na fila de enchimento |
 | `pickup-deliver-smoke.spec.ts` | Média | Entrega UI em Recolha |
@@ -60,7 +60,7 @@ Workflow `.github/workflows/e2e.yml` em push/PR para `master` (caminhos `web/**`
 | `delivery-smoke.spec.ts` | Média | Página In carrega pesquisa de cliente |
 | `auth-shell.spec.ts` | Alta | Login inválido, redirect sem sessão, navegação In/Enchimento/Out, logout, `/business` só admin |
 | `delivery-intake-ui.spec.ts` | Alta | Criar cliente e fechar intake na UI (sem impressora), histórico/botijas, não encontrado, telefone duplicado |
-| `filling-ui.spec.ts` | Alta | Botão Marcar como Cheia, reportar problema, scan desconhecido, enchimento parcial, último cilindro completa o pedido |
+| `filling-ui.spec.ts` | Alta | Botão Marcar como Cheia, reportar problema, scan desconhecido (código inexistente), enchimento parcial, último cilindro completa o pedido |
 | `pickup-shipping.spec.ts` | Alta | Pesquisa de recolha pronta, marcar envio na UI, pedido entregue sai da lista |
 | `pages-smoke.spec.ts` | Média | `/clientes`, cancelar pedido na UI, `/dashboard`, `/settings`, `/track` público |
 | `api-business-rules.spec.ts` | Alta | Health público, 401 sem chave, cancelar, entregar último, fila só Received+Open, problema fora da fila, telefone duplicado, pesquisa de prontos |

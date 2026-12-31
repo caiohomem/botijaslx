@@ -33,8 +33,12 @@ test.describe('Filling — off-queue duplicate scan', () => {
       await scanInput.fill(cylinderLabel(cylinder.sequentialNumber));
       await page.getByRole('button', { name: 'OK' }).click();
 
-      const expected = formatMessage(t.filling.alreadyMarked, {
+      const expected = formatMessage(t.filling.scanLocationWithCustomer, {
         cylinder: cylinderLabel(cylinder.sequentialNumber),
+        state: t.cylinder.status.ready,
+        queue: t.filling.queuePickup,
+        orderStatus: t.order.status.readyForPickup,
+        name: seeded.customerName,
       });
       await expect(page.getByTestId('filling-alert-success')).toHaveText(expected);
     } finally {
